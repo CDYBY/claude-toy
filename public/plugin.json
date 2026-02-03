@@ -1,0 +1,38 @@
+{
+  "pluginName": "Claude Code",
+  "description": "Claude Code AI 编程助手 - 在 uTools 中直接使用 Claude 的完整能力",
+  "version": "1.0.0",
+  "author": "Claude Code Team",
+  "homepage": "https://github.com/yourusername/claude-code-utools",
+  "main": "index.html",
+  "logo": "logo.png",
+  "preload": "preload.js",
+  "pluginSetting": {
+    "single": true,
+    "height": 600
+  },
+  "features": [
+    {
+      "code": "claude-code-chat",
+      "explain": "Claude Code - AI 编程助手",
+      "cmds": ["claude", "cc", "ai", "Claude Code"]
+    },
+    {
+      "code": "claude-code-file",
+      "explain": "Claude Code - 分析文件或项目",
+      "cmds": [
+        {
+          "type": "files",
+          "label": "用 Claude 分析",
+          "fileType": "file"
+        },
+        {
+          "type": "files",
+          "label": "用 Claude 分析项目",
+          "fileType": "directory",
+          "maxLength": 1
+        }
+      ]
+    }
+  ]
+}

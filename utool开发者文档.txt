@@ -1,0 +1,3208 @@
+插件应用目录结构
+此部分会帮助你了解，通常情况下，一个插件应用的文件目录结构。
+
+插件应用至少要有一个 plugin.json 作为入口，并配置 logo 字段以及 main 或者 preload 字段。
+
+一个相对完整可打包成插件应用的目录可能是这样的：
+
+
+/{plugin}
+|-- plugin.json
+|-- preload.js
+|-- index.html
+|-- index.js
+|-- index.css
+|-- logo.png
+源码编译
+uTools 仅识别 html + css + javascript, 通常我们在开发过程中可能会使用各种的工具来辅助开发，比如 vite、webpack 等等，也可能会引入各种前端框架，比如 vue、react、svelte 等等，而这些代码并不是直接可以被 uTools 识别的，当我们打包插件应用前应该先将框架代码编译成普通的 html 、css、js 文件。通常是将源码编译输出到 dist 文件夹，然后将 dist 文件夹打包成插件应用，切勿将整个项目的根目录打包成插件应用。
+
+第三方依赖
+当你使用第三方依赖时，根据项目情况进行区分：
+
+当你使用前端依赖时，只需要在项目的根目录下安装即可，对前端项目进行正常的编译，输出到 dist 文件夹。
+
+当你使用 nodejs 的第三方依赖时，应当保证你的模块存在于 preload.js 同级目录，并且不要对它们进行编译操作，保证提交插件应用时的目录结构不变，并且源码清晰可读。
+
+
+
+
+plugin.json 核心配置文件说明
+plugin.json 是插件应用的核心配置文件，用于定义插件的运行入口、功能指令、匹配指令，以及插件应用与 uTools 的集成方式。每个插件应用都必须包含一个 plugin.json 文件。
+
+配置文件格式
+plugin.json 文件是一个标准的 JSON 文件，它的结构如下：
+
+
+{
+  "main": "index.html",
+  "logo": "logo.png",
+  "preload": "preload.js",
+  "features": [
+    {
+      "code": "hello",
+      "explain": "hello world",
+      "cmds": ["hello", "你好"]
+    }
+  ]
+}
+基础字段说明
+main
+类型：string
+
+必填：是
+
+必须指定为相对于 plugin.json 的 相对路径，且文件类型必须为 .html
+
+logo
+类型：string
+
+必填：是
+
+插件应用 Logo 文件，必须指定为相对于 plugin.json 的 相对路径
+
+preload
+类型：string
+
+必填：否
+
+指定一个将在窗口加载前执行的预加载脚本（.js 文件）。该脚本运行在独立的预加载环境，可使用 Node.js 原生能力 与 Electron 渲染进程 API。
+
+插件应用设置字段说明
+pluginSetting
+类型：object
+
+必填：否
+
+插件应用设置，可以配置一些插件应用在基座中的默认行为或者样式。
+
+pluginSetting.single
+类型：boolean
+
+必填：否
+
+默认值：true
+
+用于控制插件应用是否以单例模式运行。默认为 true 。（若无特殊需求，可不配置该字段）
+
+pluginSetting.height
+类型：number
+
+必填：否
+
+默认值：544
+
+配置插件应用初始高度，可以通过 api utools.setExpendHeight 动态修改。（若无特殊需求，可不配置该字段）
+
+插件应用功能字段说明
+features
+类型：Array<object>
+
+必填：是
+
+最小长度：1
+
+features 定义插件应用的指令集合，一个插件应用可定义多个功能，一个功能可配置多条指令。
+
+features 的每个元素都是一个 feature 对象，对象中包含以下字段：
+
+feature.code
+类型：string
+
+必填：是
+
+功能编码，且必须唯一。用户进入插件应用时，uTools 会将该编码传入应用，用于区分不同功能并执行对应的逻辑。
+
+feature.explain
+类型：string
+
+必填：否
+
+功能描述
+
+feature.icon
+类型：string
+
+必填：否
+
+功能图标文件，支持 .png、.jpg、.svg 格式。指定为相对于 plugin.json 的 相对路径。（可选配置）
+
+feature.mainPush
+类型：boolean
+
+必填：否
+
+是否向搜索框推送内容。（若无特殊需求，可不配置该字段）
+
+feature.mainHide
+类型：boolean
+
+必填：否
+
+当配置为 true 时，触发该功能的指令将不会主动显示主搜索框。适用于需要直接执行功能的场景，例如：指令触发后立即创建独立窗口，或直接将输入/粘贴文本发送到系统窗口等。（若无特殊需求，可不配置该字段）
+
+feature.cmds
+类型：Array<string|object>
+
+必填：是
+
+最小长度：1
+
+配置该功能的指令集合，指令分「功能指令」和「匹配指令」
+
+功能指令
+功能指令用于在 uTools 搜索框直接搜索并打开插件应用功能。
+
+要求:
+
+功能指令名称必须简短、明确、唯一；禁止无意义、重复或模糊名称。
+中文指令无需额外配置拼音或首字母，uTools 会自动支持拼音和首字母搜索。
+示例：
+
+
+plugin.json
+
+{
+  "features": [
+    {
+      "code": "foo",
+      "cmds": ["测试"]
+    }
+  ]
+}
+匹配指令
+在 uTools 搜索框输入特定文本或粘贴图片、文件（或文件夹）时，匹配出可处理该内容的指令。
+
+regex
+正则匹配特定文本
+
+
+plugin.json
+
+{
+  "features": [
+    {
+      "code": "regex",
+      "cmds": [
+        {
+          // 类型标记（必须）
+          "type": "regex",
+          // 指令名称（必须）
+          "label": "打开网址",
+          // 正则表达式字符串
+          // 注意: 正则表达式存如果在斜杠 "\" 需要多加一个，"\\"
+          // 注意：“任意匹配的正则” 会被 uTools 忽视，例如：/.*/ 、/(.)+/、/[\s\S]*/ ...
+          "match": "/^https?:\\/\\/[^\\s/$.?#]\\S+$|^[a-z0-9][-a-z0-9]{0,62}(\\.[a-z0-9][-a-z0-9]{0,62}){1,10}(:[0-9]{1,5})?$/i",
+          // 最少字符数 (可选)
+          "minLength": 1,
+          // 最多字符数 (可选)
+          "maxLength": 1000
+        }
+      ]
+    }
+  ]
+}
+over
+匹配任意文本
+
+
+plugin.json
+
+{
+  "features": [
+    {
+      "code": "over",
+      "cmds": [
+        {
+          // 类型标记（必须）
+          "type": "over",
+          // 指令名称（必须）
+          "label": "百度一下",
+          // 排除的正则表达式字符串 (任意文本中排除的部分) (可选)
+          "exclude": "/\\n/",
+          // 最少字符数 (可选)
+          "minLength": 1,
+          // 最多字符数 (默认最多为 10000) (可选)
+          "maxLength": 500
+        }
+      ]
+    }
+  ]
+}
+img
+匹配图像
+
+
+plugin.json
+
+{
+  "features": [
+    {
+      "code": "img",
+      "cmds": [
+        {
+          // 类型标记（必须）
+          "type": "img",
+          // 指令名称（必须）
+          "label": "图像保存为文件"
+        }
+      ]
+    }
+  ]
+}
+files
+匹配文件(夹)
+
+
+plugin.json
+
+{
+  "features": [
+    {
+      "code": "files",
+      "cmds": [
+        {
+          // 类型标记（必须）
+          "type": "files",
+          // 指令名称（必须）
+          "label": "图片批量处理",
+          // 文件类型 - "file"、"directory" (可选)
+          "fileType": "file",
+          // 文件扩展名 (可选)
+          "extensions": ["png", "jpg", "jpeg", "svg", "webp", "tiff", "avif", "heic", "bmp", "gif"],
+          // 匹配文件(夹)名称的正则表达式字符串，与 extensions 二选一 (可选)
+          "match": "/\\.(?:jpg|jpeg|png|svg|webp|tiff|avif|heic|bmp)$/i",
+          // 最少文件数 (可选)
+          "minLength": 1,
+          // 最多文件数 (可选)
+          "maxLength": 100
+        }
+      ]
+    }
+  ]
+}
+window
+匹配当前活动的系统窗口
+
+
+plugin.json
+
+{
+  "features": [
+    {
+      "code": "window",
+      "cmds": [
+        {
+          // 类型标记（必须）
+          "type": "window",
+          // 指令名称（必须）
+          "label": "窗口置顶",
+          // 窗口匹配规则
+          "match": {
+            // 应用名称（必须）
+            "app": ["xxx.app", "xxx.exe"],
+            // 匹配窗口标题的正则表达式字符串 (可选)
+            "title": "/xxx/",
+            // 窗口类 (Windows 专有) (可选)
+            "class": ["xxx"]
+          }
+        }
+      ]
+    }
+  ]
+}
+WARNING
+
+正则表达式存如果在斜杠 "" 需要多加一个，"\"
+
+plugin.json 配置完整示例
+
+ {
+  "main": "index.html",
+  "logo": "logo.png",
+  "preload": "preload.js",
+  "features": [
+    {
+      "code": "test-text",
+      "explain": "功能指令 —— 可搜索打开的指令示例",
+      "cmds": ["功能指令"]
+    },
+    {
+      "code": "test-regex",
+      "explain": "匹配指令 —— 正则匹配示例",
+      "cmds": [
+        {
+          "type": "regex",
+          "label": "打开链接",
+          "match": "/^(?:(http|https|ftp):\/\/)?((?:[\\w-]+\\.)+[a-z0-9]+)((?:\/[^\/?#]*)+)?(\\?[^#]+)?(#.+)?$/i",
+          "minLength": 7,
+          "maxLength": 2000
+        },
+        {
+          "type": "regex",
+          "label": "身份证号查询",
+          "match": "/^[1-9]\\d{5}(19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])\\d{3}(\\d|X)$/",
+          "minLength": 18,
+          "maxLength": 18
+        },
+        {
+          "type": "regex",
+          "label": "手机号查询",
+          "match": "/^1[3456789]\\d{9}$/",
+          "minLength": 11,
+          "maxLength": 11
+        },
+        {
+          "type": "regex",
+          "label": "手机号查询",
+          "match": "/^1[3456789]\\d{9}$/",
+          "minLength": 11,
+          "maxLength": 11
+        },
+        {
+          "type": "regex",
+          "match": "/^\\(*[+-]?(?:\\d{1,15}|\\d{1,3}(?:,\\d\\d\\d){1,4})(?:\\.\\d{1,15})?%?\\)*(?:\\s*[+*/^%-]\\s*\\(*[+-]?(?:\\d{1,15}|\\d{1,3}(?:,\\d\\d\\d){1,4})(?:\\.\\d{1,15})?%?\\)*)+$/",
+          "label": "公式计算",
+          "maxLength": 1000
+        }
+      ]
+    },
+    {
+      "code": "test-files",
+      "explain": "匹配指令 —— 文件(夹)匹配示例",
+      "cmds": [
+        {
+          "type": "files",
+          "label": "任意文件重命名"
+        },
+        {
+          "type": "files",
+          "fileType": "file",
+          "extensions": ["png", "jpg", "jpeg", "svg", "webp", "tiff", "avif", "heic", "bmp", "gif"],
+          "label": "图片批量处理"
+        },
+        {
+          "type": "files",
+          "fileType": "directory",
+          "label": "读取文件夹内所有文件",
+          "maxLength": 1
+        },
+        {
+          "type": "files",
+          "fileType": "file",
+          "extensions": ["pdf", "md", "doc", "docx", "xls", "xlsx", "txt"],
+          "label": "AI 文档处理",
+          "maxLength": 50
+        },
+        {
+          "type": "files",
+          "fileType": "file",
+          "extensions": ["mp4", "webm", "avi", "flv", "mkv", "mov", "wmv"],
+          "label": "视频批量处理"
+        }
+      ]
+    },
+    {
+      "code": "test-img",
+      "explain": "匹配指令 —— 图像匹配示例",
+      "cmds": [
+        {
+          "type": "img",
+          "label": "OCR 文字识别"
+        },
+        {
+          "type": "img",
+          "label": "保存为图片文件"
+        }
+      ]
+    },
+    {
+      "code": "test-over",
+      "explain": "匹配指令 —— 任意文本匹配示例",
+      "cmds": [
+        {
+          "type": "over",
+          "label": "问问 AI"
+        },
+        {
+          "type": "over",
+          "label": "Google 搜索",
+          "exclude": "/\\n/",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      ]
+    },
+    {
+      "code": "test-window",
+      "explain": "匹配指令 —— 当前活动应用窗口匹配示例",
+      "cmds": [
+        {
+          "type": "window",
+          "match": {
+            "app": ["explorer.exe", "SearchApp.exe", "SearchHost.exe", "FESearchHost.exe", "prevhost.exe"],
+            "class": ["CabinetWClass", "ExploreWClass"]
+          },
+          "label": "终端中打开当前目录"
+        },
+        {
+          "type": "window",
+          "match": {
+            "app": ["chrome.exe", "firefox.exe", "msedge.exe", "Safari.app", "Google Chrome.app", "Microsoft Edge.app"],
+            "title": "/^(?:GitHub - )?[A-Za-z0-9][A-Za-z0-9-]+\\//"
+          },
+          "label": "Github Clone"
+        }
+      ]
+    }
+  ]
+}
+Pager
+Previous page
+
+
+
+认识 preload
+当你在 plugin.json 文件配置了 preload 字段，指定的 js 文件将被预加载，该 js 文件可以调用 Node.js API 的本地原生能力和 Electron 渲染进程 API。
+
+为什么需要 preload
+在传统的 web 开发中，为了保持用户运行环境的安全，JavaScript 被做了很强的沙箱限制，比如不能访问本地文件，不能访问跨域网络资源，不能访问本地存储等。
+
+uTools 基于 Electron 构建，通过 preload 机制，在渲染线程中，释放了沙箱限制，使得用户可以通过调用 Node.js 的 API 来访问本地文件、跨域网络资源、本地存储等。
+
+preload 的定义
+preload 是完全独立于前端项目的一个特殊文件，它应当与 plugin.json 位于同一目录或其子目录下，保证可以在打包插件应用时可以被一起打包。
+
+preload js 文件遵循 CommonJS 规范，因此你可以使用 require 来引入 Node.js 模块，此部分可以参考 Node.js 文档。
+
+前端使用 preload
+只需给 window 对象自定义一个属性，前端就可直接访问该属性。
+
+
+preload.js
+
+App.jsx
+
+const fs = require("fs");
+
+window.customApis = {
+  readFile: (path) => {
+    return fs.readFileSync(path, "utf8");
+  },
+};
+preload js 规范
+由于 preload js 文件可使用本地原生能力，为了防止开发者滥用各种读写文件、网络等能力，uTools 规定：
+
+preload js 文件代码不能进行打包/压缩/混淆等操作，要保证每一行代码清晰可读。
+引入的第三方模块也必须清晰可读，在提交时将源码一同提交，同样不允许压缩/混淆。
+使用 Node.js
+preload js 文件遵循 CommonJS 规范，通过 require 引入 Node.js (16.x 版本) 模块
+
+可以引入 Node.js 所有原生模块，开发者自己编写的 Node.js 模块以及第三方 Node.js 模块。
+
+引入 Node.js 原生模块
+
+preload.js
+
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const { execSync } = require("node:child_process");
+
+window.services = {
+  readFile: (filename) => {
+    return fs.readFileSync(filename, { encoding: "utf-8" });
+  },
+  getFolder: (filepath) => {
+    return path.dirname(filepath);
+  },
+  getOSInfo: () => {
+    return { arch: os.arch(), cpus: os.cpus(), release: os.release() };
+  },
+  execCommand: (command) => {
+    execSync(command);
+  },
+};
+引入自己编写的模块
+
+preload.js
+
+libs/writeText.js
+
+const writeText = require("./libs/writeText.js");
+
+window.services = {
+  writeText,
+};
+引入第三方模块
+通过 npm 安装
+在 preload.js 同级目录下，保证存在一个独立的 package.json，并且设置 type 为 commons。
+
+
+{
+  "type": "commonjs"
+  "dependencies": {}
+}
+在 preload.js 同级目录下，执行 npm install 安装第三方模块，保证 node_modules 目录存在。
+
+以下是通过 npm 引入 colord 的示例:
+
+
+npm install colord
+
+preload.js
+
+const { getFormat, colord } = require("colord");
+
+window.services = {
+  colord: {
+    darken(text) {
+      const fmt = getFormat(text);
+      if (!fmt) {
+        return [null, "请输入一个有效的颜色值，比如 #000 或 rgb(0,0,0)"];
+      } else {
+        const darkColor = colord(text).darken(0.1);
+        return [darkColor, null];
+      }
+    },
+  },
+};
+通过源码引入
+在 preload.js 同级目录下，下载源码，并使用 require 引入。
+
+比如从 github 下载 nodemailer：
+
+
+git clone https://github.com/nodemailer/nodemailer.git
+
+preload.js
+
+const nodemailer = require("./nodemailer");
+const _setImmediate = setImmediate;
+process.once("loaded", function () {
+  global.setImmediate = _setImmediate;
+});
+const sendMail = () => {
+  let transporter = require("./nodemailer").createTransport({
+    host: "smtp.qq.com",
+    port: 465,
+    secure: true,
+    auth: {
+      user: "aaa@qq.com",
+      pass: "xxx",
+    },
+  });
+  let mailOptions = {
+    from: "aaa@qq.com",
+    to: "bbb@gmail.com",
+    subject: "Sending Email using Node.js",
+    text: "That was easy!",
+  };
+
+  transporter.sendMail(mailOptions, function (error, info) {
+    if (error) {
+      console.log(error);
+    } else {
+      console.log("Email sent: " + info.response);
+    }
+  });
+};
+window.services = {
+  sendMail: () => {
+    return sendMail();
+  },
+};
+引入 Electron 渲染进程 API
+
+preload.js
+
+const { clipboard, nativeImage } = require("electron");
+
+window.services = {
+  copyImage: (imageFilePath) => {
+    clipboard.writeImage(nativeImage.createFromPath(imageFilePath))
+  },
+};
+
+
+
+你可以根据需要，事先传递一些回调函数给这些事件，uTools 会在对应事件被触发时调用它们。
+
+utools.onPluginEnter(callback)
+进入插件应用时，uTools 将会主动调用这个方法。
+
+类型定义
+
+function onPluginEnter(callback: (action: PluginEnterAction) => void): void;
+callback 进入插件应用触发的回调函数
+示例代码
+
+utools.onPluginEnter(({ code, type, payload, option, from }) => {
+  console.log("用户进入插件应用", code, type, payload);
+  console.log("用户inrush插件的方式：", from);
+});
+utools.onPluginOut(callback)
+插件应用退出时触发
+
+类型定义
+
+function onPluginOut(callback: (isKill: boolean) => void): void;
+callback 退出插件应用时触发的回调函数
+isKill 为 true 时，表示插件应用结束运行(进程结束)
+示例代码
+
+utools.onPluginOut((isKill) => {
+  if (isKill) {
+    console.log("用户结束运行插件应用");
+  } else {
+    console.log("插件应用被隐藏后台");
+  }
+});
+utools.onMainPush(callback, onSelect)
+推送内容到搜索框，并设置从推送的内容选项中打开插件应用的回调
+
+注意
+
+向搜索框推送消息(需要设置 feature.mainPush 设置为 true)，详情请参考 plugin.json#feature.mainPush
+
+类型定义
+
+function onMainPush(
+  callback: (action: MainPushAction) => MainPushResult[],
+  onSelect: (action: PluginEnterAction) => boolean | undefined
+): void;
+callback 触发向搜索框推送内容
+MainPushAction 触发的参数
+MainPushResult 返回的内容
+onSelect 用户选择推送的内容时触发，返回 true 表示进入插件应用并显示，不返回则静默执行该函数
+PluginEnterAction 参考 onPluginEnter#PluginEnterAction
+示例代码
+
+function callback({ code, type, payload }) {
+  return [
+    {
+      icon: "icon.png",
+      text: "选项1",
+      title: "help text",
+    },
+    {
+      text: "选项2",
+      anyField: "xxxx",
+    },
+  ];
+}
+function selectCallback({ code, type, payload, option }) {
+  if (option.xxx) {
+    // 返回 true 表示需要进入插件应用处理
+    return true;
+  }
+  // 不进入插件应用 "执行粘贴文本"
+  utools.hideMainWindowPasteText(option.text);
+}
+utools.onMainPush(callback, selectCallback);
+utools.onPluginDetach(callback)
+用户对插件应用进行分离操作时触发
+
+类型定义
+
+function onPluginDetach(callback: () => void): void;
+callback 插件应用分离为独立窗口时触发的回调函数
+示例代码
+
+utools.onPluginDetach(() => {
+  console.log("插件应用分离为独立窗口");
+});
+utools.onDbPull(callback)
+当此插件应用的数据在其他设备上被更改后同步到此设备时触发
+
+类型定义
+
+function onDbPull(callback: (docs: DbDoc[]) => void): void;
+callback 当插件应用在运行中，从云端同步该插件应用数据时触发的回调函数
+docs 同步的数据，类型参考 DbDoc
+示例代码
+
+utools.onDbPull((docs) => {
+  console.log(docs);
+});
+
+
+
+窗口
+用来实现一些跟 uTools 窗口相关的功能
+
+utools.hideMainWindow(isRestorePreWindow)
+执行该方法将会隐藏 uTools 主窗口，包括此时正在主窗口运行的插件应用，分离的插件应用不会被隐藏。
+
+类型定义
+
+function hideMainWindow(isRestorePreWindow?: boolean): boolean;
+isRestorePreWindow表示是否焦点回归到前面的活动窗口，默认 true
+示例代码
+
+utools.hideMainWindow();
+utools.showMainWindow()
+执行该方法将会显示 uTools 主窗口，包括此时正在主窗口运行的插件应用。
+
+类型定义
+
+function showMainWindow(): boolean;
+示例代码
+
+utools.showMainWindow();
+utools.setExpendHeight(height)
+设置插件应用在主窗口中的高度，单位为像素。
+
+类型定义
+
+function setExpendHeight(height: number): boolean;
+height 插件应用高度
+示例代码
+
+utools.setExpendHeight(300);
+utools.setSubInput(onChange[, placeholder[, isFocus]])
+设置子输入框，进入插件应用后，原本 uTools 的搜索条主输入框将会变成子输入框，子输入框可以为插件应用所使用。
+
+类型定义
+
+function setSubInput(onChange: (details: { text: string }) => void, placeholder?: string, isFocus?: boolean): boolean;
+onChange: 输入框内容变化时的回调函数
+placeholder: 输入框占位符
+isFocus: 是否自动聚焦，默认为 true
+示例代码
+
+utools.setSubInput(({ text }) => {
+  console.log(text);
+}, "搜索");
+utools.removeSubInput()
+移除子输入框。
+
+类型定义
+
+function removeSubInput(): boolean;
+示例代码
+
+utools.removeSubInput();
+utools.setSubInputValue(text)
+直接对子输入框的值进行设置。
+
+类型定义
+
+function setSubInputValue(text: string): boolean;
+text 子输入框赋值的文本
+示例代码
+
+utools.setSubInputValue("hello world");
+utools.subInputFocus()
+聚焦子输入框。
+
+类型定义
+
+function subInputFocus(): boolean;
+示例代码
+
+utools.subInputFocus();
+utools.subInputBlur()
+子输入框失去焦点，插件应用获得焦点
+
+类型定义
+
+function subInputBlur(): boolean;
+示例代码
+
+utools.subInputBlur();
+utools.subInputSelect()
+子输入框获得焦点并选中子输入框的内容
+
+类型定义
+
+function subInputSelect(): boolean;
+示例代码
+
+utools.subInputSelect();
+utools.outPlugin([isKill])
+退出插件应用，默认将插件应用隐藏后台。
+
+类型定义
+
+function outPlugin(isKill?: boolean): boolean;
+isKill 为 true 时，将结束运行插件应用(杀死进程)
+示例代码
+
+utools.outPlugin();
+utools.redirect(label[, payload])
+跳转到另一个插件应用，并可以携带匹配指令的内容，如果插件应用不存在，则跳转到插件应用市场进行下载。
+
+类型定义
+
+function redirect(label: string | [string, string], payload?: any): boolean;
+label 为 string 时参数为指令名称。若传递数组，则第一个元素为插件应用名称，第二个元素为指令名称
+只传递指令名称，底座会查找所有拥有该指令的插件应用，如果只查找到一个插件应用则直接打开，多个则让用户选择打开，未找到将跳转至插件应用市场并搜索该指令名称
+传递数组，即包含插件应用名称和指令名称，底座将定位到该插件应用并打开对应指令，若插件应用未下载，将跳转至插件应用市场下载再打开。
+payload 跳转「功能指令」该参数设为空。若跳转「匹配指令」则该参数必须为指令可匹配的内容
+示例代码
+
+// 跳转到插件应用「聚合翻译」并翻译内容
+utools.redirect(["聚合翻译", "翻译"], "hello world");
+
+// 找到 “翻译” 指令，并自动跳转到对应插件应用
+utools.redirect("翻译", "hello world");
+
+// 跳转到插件应用「OCR 文字识别」并识别图片中文字
+utools.redirect(["OCR 文字识别", "OCR 文字识别"], {
+  type: "img",
+  data: "data:image/png;base64,", // base64
+});
+
+// 跳转到插件应用「JSON 编辑器」查看 Json 文件
+utools.redirect(["JSON 编辑器", "Json"], {
+  type: "files",
+  data: "/path/to/test.json", // 支持数组
+});
+utools.showOpenDialog(options)
+弹出文件选择框
+
+类型定义
+
+function showOpenDialog(options: OpenDialogOptions): string[] | undefined;
+OpenDialogOptions 与Electron showOpenDialogSync#options 一致
+返回文件路径数组。用户取消则返回空
+示例代码
+
+const files = utools.showOpenDialog({
+  filters: [{ name: "plugin.json", extensions: ["json"] }],
+  properties: ["openFile"],
+});
+
+console.log(files);
+utools.showSaveDialog(options)
+弹出文件保存框
+
+类型定义
+
+function showSaveDialog(options: SaveDialogOptions): string | undefined;
+SaveDialogOptions 与Electron showSaveDialogSync#options 一致
+返回选择的文件夹路径。用户取消则返回空
+示例代码
+
+const savePath = utools.showSaveDialog({
+  title: "保存位置",
+  defaultPath: utools.getPath("downloads"),
+  buttonLabel: "保存",
+});
+console.log(savePath);
+utools.findInPage(text[, options])
+在当前页面中查找文本
+
+类型定义
+
+function findInPage(text: string, options?: FindInPageOptions): void;
+text 查找的文本
+FindInPageOptions 与Electron webContents.findInPage#options 一致
+示例代码
+
+utools.findInPage("hello world");
+utools.stopFindInPage(action)
+停止查找，与findInPage 配合使用
+
+类型定义
+
+function stopFindInPage(
+  action: "clearSelection" | "keepSelection" | "activateSelection"
+): void;
+action: clearSelection 清除选中文本，keepSelection 保留选中文本，activateSelection 激活选中文本，默认值为 clearSelection
+示例代码
+
+utools.stopFindInPage("clearSelection");
+utools.startDrag(filePath)
+从插件中拖拽文件到其他窗口，拖拽产生一系列原生文件
+
+类型定义
+
+function startDrag(filePath: string | string[]): void;
+filePath 是文件路径，也可以是文件路径数组
+示例代码
+
+utools.startDrag("/path/to/abc.txt");
+utools.startDrag(["/path/to/1.txt", "/path/to/2.txt"]);
+utools.createBrowserWindow(url[, options][, callback])
+创建一个独立窗口
+
+类型定义
+
+function createBrowserWindow(url: string, options: BrowserWindowConstructorOptions, callback?: Function): BrowserWindow;
+url 相对路径的 html 文件
+options 参数参考 Electron 的 BrowserWindowConstructorOptions。注意：preload 配置也是相对路径。
+callback 在页面加载完成后调用
+返回的 BrowserWindow 由 uTools 定制，大部分的函数和属性都是继承 Electron 的 BrowserWindow。注意：不包含 BrowserWindow 和 webContents 的实例事件。
+示例代码
+
+主窗口
+
+独立窗口 preload.js
+
+const win = utools.createBrowserWindow(
+  "test.html",
+  {
+    show: false,
+    title: "测试窗口",
+    webPreferences: {
+      preload: "test_preload.js",
+    },
+  },
+  () => {
+    // 显示
+    win.show();
+    // 置顶
+    win.setAlwaysOnTop(true);
+    // 窗口全屏
+    win.setFullScreen(true);
+    // 向子窗口发送消息
+    win.webContents.send("ping", "test");
+    // 执行脚本
+    win.webContents.executeJavaScript('fetch("https://jsonplaceholder.typicode.com/users/1").then(resp => resp.json())').then((result) => {
+      console.log(result); // Will be the JSON object from the fetch call
+    });
+  }
+);
+
+// 创建全屏透明置顶窗口，可用于做一些屏幕特效或拖动区域截取屏幕等功能
+function createFullScreenTransparentWindow () {
+  const cursorPoint = window.utools.getCursorScreenPoint()
+  const currentDisplay = window.utools.getDisplayNearestPoint(cursorPoint)
+  const displayBounds = currentDisplay.bounds
+  const fullscreenable = window.utools.isWindows()
+  const regionWindow = window.utools.createBrowserWindow('foo.html?params=', {
+    show: true,
+    x: displayBounds.x,
+    y: displayBounds.y,
+    width: displayBounds.width,
+    height: displayBounds.height,
+    backgroundColor: '#00000000', // 如果要接收鼠标事件请设置为 'rgba(255,255,255,0.01)',
+    thickFrame: false,
+    resizable: false,
+    fullscreenable,
+    fullscreen: fullscreenable,
+    minimizable: false,
+    maximizable: false,
+    movable: false,
+    autoHideMenuBar: true,
+    frame: false,
+    transparent: true,
+    skipTaskbar: true,
+    enableLargerThanScreen: true,
+    alwaysOnTop: true,
+    roundedCorners: false,
+    hasShadow: false,
+    webPreferences: {
+      preload: 'foo_preload.js'
+    }
+  })
+  try { regionWindow.setAlwaysOnTop(true, 'screen-saver') } catch {}
+}
+主窗口 ↔ 独立窗口通信说明
+主窗口：通过 API utools.createBrowserWindow(...) 创建独立窗口的进程，通常为插件应用主进程。
+
+核心规则
+独立窗口 → 主窗口：只能用 utools.sendToParent
+主窗口 → 独立窗口：只能用 win.webContents.send
+消息接收：统一使用 ipcRenderer.on
+主窗口 → 独立窗口
+发送（主窗口）
+
+
+const win = utools.createBrowserWindow('foo.html')
+win.webContents.send('channelName', { foo: 'bar' })
+接收（独立窗口 preload）
+
+
+const { ipcRenderer } = require('electron')
+ipcRenderer.on('channelName', (event, data) => { })
+独立窗口 → 主窗口
+发送（独立窗口）
+
+
+utools.sendToParent('channelName', { foo: 'bar' })
+接收（主窗口 preload）
+
+
+const { ipcRenderer } = require('electron')
+ipcRenderer.on('channelName', (event, data) => { })
+独立窗口关闭方式
+1. 独立窗口自行关闭
+
+window.close()
+注意：窗口必须在创建时设置可关闭 closeable: true （utools.createBrowserWindow('test.html', { closeable: true })）
+
+2. 由主窗口关闭
+独立窗口发送关闭请求，主窗口接收并执行关闭
+
+
+独立窗口
+
+主窗口
+
+utools.sendToParent('close')
+utools.sendToParent(channel[, ...args])
+发送消息到父窗口
+
+类型定义
+
+function sendToParent(channel: string, ...args: any[]): void;
+channel 消息通道名称
+示例代码
+
+// 通过 utools.createBrowserWindow 创建的窗口调用
+utools.sendToParent("pong", "hello", 123);
+utools.getWindowType()
+获取当前窗口类型, 'main' 主窗口、'detach' 分离窗口、'browser' 由 createBrowserWindow 创建的窗口
+
+类型定义
+
+function getWindowType(): "main" | "detach" | "browser";
+示例代码
+
+utools.onPluginEnter(({ code, type, payload }) => {
+  if (utools.getWindowType() === "main") {
+    utools.showNotification("当前窗口为主窗口");
+  }
+});
+utools.isDarkColors()
+获取是否深色主题
+
+类型定义
+
+function isDarkColors(): boolean;
+示例代码
+
+utools.onPluginEnter(({ code, type, payload }) => {
+  document.body.className = utools.isDarkColors() ? "dark-mode" : "";
+});
+推荐
+
+更推荐 web 原生方式判断
+
+
+  let theme
+  // 是否深色主题
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+  theme = isDark ? 'dark' : 'light'
+  // 监听主题切换
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    theme = e.matches ? 'dark' : 'light'
+  })
+  
+  
+  
+复制
+执行复制文本、图像、文件(夹)
+
+utools.copyText(text)
+复制文本
+
+类型定义
+
+function copyText(text: string): boolean;
+text 被复制的文本
+示例代码
+
+utools.copyText("Hello World!");
+utools.copyFile(filePath)
+复制文件
+
+类型定义
+
+function copyFile(filePath: string | string[]): boolean;
+filePath 为文件路径，可以是单个文件路径，也可以是文件路径数组。
+示例代码
+
+utools.copyFile("C:\\Users\\Administrator\\Desktop\\test.txt");
+utools.copyImage(image)
+复制图像
+
+类型定义
+
+function copyImage(image: string | Uint8Array): boolean;
+image 可以是一张图片文件路径，也可以是图像 Base64 的 Data URL。或图像的 Buffer
+示例代码
+
+// base64
+utools.copyImage("data:image/png;base64,......");
+// 路径
+utools.copyImage("/path/to/img.png");
+utools.getCopyedFiles()
+获取系统剪贴板中复制的文件列表，返回一个数组，数组中的元素为文件路径。
+
+类型定义
+
+function getCopyedFiles(): CopiedFile[];
+
+
+
+输入
+对外部应用进行一些输入操作，粘贴文本、粘贴图像、粘贴文件。
+
+utools.hideMainWindowPasteFile(filePath)
+先复制文件再执行粘贴操作
+
+类型定义
+
+function hideMainWindowPasteFile(filePath: string | string[]): boolean;
+filePath 为文件路径，可以是单个文件路径，也可以是文件路径数组。
+示例代码
+
+utools.hideMainWindowPasteFile("C:\\Users\\Administrator\\Desktop\\test.txt");
+utools.hideMainWindowPasteImage(image)
+先复制图像再执行粘贴操作
+
+类型定义
+
+function hideMainWindowPasteImage(image: string | Uint8Array): boolean;
+image 可以是一张图片文件路径，也可以是图像 Base64 的 Data URL。或图像的 Buffer
+示例代码
+
+// base64
+utools.hideMainWindowPasteImage("data:image/png;base64,......");
+// 路径
+utools.hideMainWindowPasteImage("/path/to/test.png");
+utools.hideMainWindowPasteText(text)
+先复制文本再执行粘贴操作
+
+类型定义
+
+function hideMainWindowPasteText(text: string): boolean;
+text 字符串文本
+示例代码
+
+utools.hideMainWindowPasteText("Hello World!");
+utools.hideMainWindowTypeString(text)
+输入文本，与输入法原理类似，可以输入任意字符串
+
+类型定义
+
+function hideMainWindowTypeString(text: string): boolean;
+text 要输入的文本，支持 Emoji
+示例代码
+
+utools.hideMainWindowTypeString("uTools 新一代效率工具平台 - 🐼👏🦄👨‍👩‍👧‍👦🚵🏻");
+
+
+
+
+系统
+提供一些系统级 API 的封装，也包含部分对于 uTools 底座功能的封装。
+
+utools.showNotification(body[, clickFeatureCode])
+弹出系统通知
+
+类型定义
+
+function showNotification(body: string, clickFeatureCode?: string): void;
+body 通知的内容
+clickFeatureCode 对应 plugin.json 配置的 feature.code，点击通知进入插件应用
+示例代码
+
+utools.showNotification("hello test");
+utools.shellOpenPath(fullPath)
+系统默认方式打开给定的文件
+
+类型定义
+
+function shellOpenPath(fullPath: string): void;
+fullPath 文件(夹)路径
+示例代码
+
+utools.shellOpenPath("C:\\Users\\Public\\Desktop\\test.txt");
+utools.shellTrashItem(fullPath)
+删除文件到回收站
+
+类型定义
+
+function shellTrashItem(fullPath: string): void;
+fullPath 文件路径
+示例代码
+
+utools.shellTrashItem("C:\\Users\\Public\\Desktop\\test.txt");
+utools.shellShowItemInFolder(fullPath)
+在文件管理器中显示文件
+
+类型定义
+
+function shellShowItemInFolder(fullPath: string): void;
+fullPath 文件(夹)路径
+示例代码
+
+utools.shellShowItemInFolder("C:\\Users\\Public\\Desktop\\test.txt");
+utools.shellOpenExternal(url)
+系统默认的协议打开 URL
+
+类型定义
+
+function shellOpenExternal(url: string): void;
+url 常规是 http 协议的 url, 也可以其他协议的 url, 例如：写邮件 mailto:example@example.com?subject=Hello&body=How%20are%20you%3F
+示例代码
+
+// 打开 uTools 官网
+utools.shellOpenExternal("https://www.u-tools.cn");
+utools.shellBeep()
+播放系统提示音
+
+类型定义
+
+function shellBeep(): void;
+示例代码
+
+utools.shellBeep();
+utools.getNativeId()
+获取设备 ID，用于区别设备
+
+类型定义
+
+function getNativeId(): string;
+示例代码
+
+// 存储只与当前设备相关的信息
+const nativeId = utools.getNativeId();
+utools.dbStorage.setItem(nativeId + "/key", "native value");
+utools.getAppName()
+获取软件名称
+
+类型定义
+
+function getAppName(): string;
+示例代码
+
+console.log(utools.getAppName());
+utools.getAppVersion()
+获取软件版本
+
+类型定义
+
+function getAppVersion(): string;
+示例代码
+
+console.log(utools.getAppVersion());
+utools.getPath(name)
+获取路径，提供了一些特殊的路径获取方法
+
+类型定义
+
+function getPath(name: string): string;
+name 可以是以下特定的值
+home 用户主目录
+appData 应用程序数据目录
+%APPDATA% (Windows)
+~/Library/Application Support (macOS)
+userData 应用程序用户数据目录，默认是 appData 文件夹附加应用的名称
+temp 临时目录
+exe 当前可执行文件的绝对路径
+desktop 用户桌面目录
+documents 用户文档目录
+downloads 用户下载目录
+music 用户音乐目录
+pictures 用户图片目录
+videos 用户视频目录
+logs 用户日志目录
+utools.getFileIcon(filePath)
+获取系统图标
+
+类型定义
+
+function getFileIcon(filePath: string): string;
+filePath 文件路径或文件扩展名
+文件夹用 'folder'
+返回图标的 base64 Data Url
+示例代码
+
+// txt 文件扩展类型的系统图标
+const txtIcon = utools.getFileIcon(".txt");
+// 文件夹系统图标
+const folderIcon = utools.getFileIcon("folder");
+// 微信图标
+const folderIcon = utools.getFileIcon("C:\\Users\\Public\\Desktop\\微信.lnk");
+utools.readCurrentFolderPath()
+读取当前文件管理器窗口路径 (linux 不支持)，前提当前活动系统窗口是「文件管理器」
+
+类型定义
+
+function readCurrentFolderPath(): Promise<string>;
+示例代码
+
+const folderPath = await utools.readCurrentFolderPath();
+console.log(folderPath);
+utools.readCurrentBrowserUrl()
+读取当前浏览器窗口路径 (linux 不支持)，前提当前活动系统窗口是浏览器
+
+警告
+
+由于浏览器差异，目前仅对以下浏览器完成测试：
+
+MacOS: Safari、Chrome、Microsoft Edge、Opera、Vivaldi、Brave
+Windows: Chrome、Firefox、Edge、IE、Opera、Brave
+类型定义
+
+function readCurrentBrowserUrl(): Promise<string>;
+示例代码
+
+const url = await utools.readCurrentBrowserUrl();
+console.log(url);
+utools.isDev()
+判断插件应用是否在开发环境
+
+提示
+
+插件应用开发环境是指：插件应用项目在 uTools 开发者工具中接入开发打开的
+
+类型定义
+
+function isDev(): boolean;
+示例代码
+
+if (utools.isDev()) {
+  console.log("插件应用开发环境");
+}
+utools.isMacOS()
+判断当前系统是否是 macOS
+
+类型定义
+
+function isMacOS(): boolean;
+示例代码
+
+if (utools.isMacOS()) {
+  console.log("当前系统是 macOS");
+}
+utools.isWindows()
+判断当前系统是否是 Windows
+
+类型定义
+
+function isWindows(): boolean;
+示例代码
+
+if (utools.isWindows()) {
+  console.log("当前系统是 Windows");
+}
+utools.isLinux()
+判断当前系统是否是 Linux
+
+类型定义
+
+function isLinux(): boolean;
+示例代码
+
+if (utools.isLinux()) {
+  console.log("当前系统是 Linux");
+}
+
+
+
+屏幕
+提供一些针对用户屏幕的操作
+
+utools.screenColorPick(callback)
+屏幕取色，弹出一个取色器，用户取完色执行回调函数
+
+类型定义
+
+function screenColorPick(callback: (colors: { hex: string; rgb: string }) => void): void;
+callback: 颜色选择后的回调函数
+colors: 颜色对象
+hex: 十六进制颜色值
+rgb: RGB 颜色值
+示例代码
+
+// 取色
+utools.screenColorPick((colors) => {
+  const { hex, rgb } = colors;
+  console.log(hex, rgb);
+});
+utools.screenCapture(callback)
+屏幕截图，会进入截图模式，用户框选区域截图完执行回调函数
+
+类型定义
+
+function screenCapture(callback: (image: string) => void): void;
+callback: 截图完的回调函数
+image 截图的图像 base64 Data Url
+示例代码
+
+// 截图完将图片发送到「OCR 文字识别」再跳转到进行翻译
+utools.screenCapture((image) => {
+  utools.redirect(['OCR 文字识别', '文字识别+翻译'], image)
+});
+utools.getPrimaryDisplay()
+获取主显示器
+
+类型定义
+
+function getPrimaryDisplay(): Display;
+提示
+
+在下列获取屏幕对象时，Display 类型定义见 Display
+
+示例代码
+
+const display = utools.getPrimaryDisplay();
+console.log(display);
+utools.getAllDisplays()
+获取所有显示器
+
+类型定义
+
+function getAllDisplays(): Display[];
+示例代码
+
+const displays = utools.getAllDisplays();
+console.log(displays);
+utools.getCursorScreenPoint()
+获取鼠标当前位置，为鼠标在系统中的绝对位置
+
+类型定义
+
+function getCursorScreenPoint(): { x: number; y: number };
+示例代码
+
+const { x, y } = utools.getCursorScreenPoint();
+console.log(x, y);
+utools.getDisplayNearestPoint(point)
+获取点位置所在的显示器
+
+类型定义
+
+function getDisplayNearestPoint(point: { x: number; y: number }): Display;
+point 包含 x 和 y 的位置对象
+示例代码
+
+const display = utools.getDisplayNearestPoint({ x: 100, y: 100 });
+console.log(display);
+utools.getDisplayMatching(rect)
+获取矩形所在的显示器
+
+类型定义
+
+function getDisplayMatching(rect: { x: number; y: number; width: number; height: number; }): Display;
+rect 矩形对象
+示例代码
+
+const display = utools.getDisplayMatching({
+  x: 100,
+  y: 100,
+  width: 200,
+  height: 200,
+});
+console.log(display);
+utools.screenToDipPoint(point)
+屏幕物理坐标转 DIP 坐标
+
+类型定义
+
+function screenToDipPoint(point: { x: number; y: number }): { x: number; y: number; };
+point 包含 x 和 y 的位置对象
+示例代码
+
+const dipPoint = utools.screenToDipPoint({ x: 200, y: 200 });
+console.log(dipPoint);
+utools.dipToScreenPoint(point)
+屏幕 DIP 坐标转物理坐标
+
+类型定义
+
+function dipToScreenPoint(point: { x: number; y: number }): { x: number; y: number;};
+point 包含 x 和 y 的位置对象
+示例代码
+
+const screenPoint = utools.dipToScreenPoint({ x: 200, y: 200 });
+console.log(screenPoint);
+utools.screenToDipRect(rect)
+屏幕物理区域转 DIP 区域
+
+类型定义
+
+function screenToDipRect(rect: { x: number; y: number; width: number; height: number; }): { x: number; y: number; width: number; height: number; };
+rect 矩形对象
+示例代码
+
+const dipRect = utools.screenToDipRect({ x: 0, y: 0, width: 200, height: 200 });
+console.log(dipRect);
+utools.dipToScreenRect(rect)
+DIP 区域转屏幕物理区域
+
+类型定义
+
+function dipToScreenRect(rect: { x: number; y: number; width: number; height: number; }): { x: number; y: number; width: number; height: number; };
+rect 矩形对象
+示例代码
+
+const rect = utools.dipToScreenRect({ x: 0, y: 0, width: 200, height: 200 });
+console.log(rect);
+utools.desktopCaptureSources(options)
+获取录屏源，用它来录屏或者截取屏幕
+
+类型定义
+
+function desktopCaptureSources(options: { types: string[], thumbnailSize?: { width: number, height: number  }, fetchWindowIcons: boolean }): Promise<DesktopCaptureSource[]>;
+options 获取的选项：获取类型、返回的图片尺寸
+示例代码
+webm 录屏
+
+
+async function screenRecording() {
+  const ousrces = await utools.desktopCaptureSources({
+    types: ["window", "screen"],
+  });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      mandatory: {
+        chromeMediaSource: "desktop",
+        chromeMediaSourceId: ousrces[0].id,
+        minWidth: 1280,
+        maxWidth: 1280,
+        minHeight: 720,
+        maxHeight: 720,
+      },
+    },
+  });
+  const video = document.querySelector("video");
+  video.srcObject = stream;
+  video.onloadedmetadata = (e) => video.play();
+}
+屏幕截图（截取整个屏幕）
+
+
+async function captureScreen() {
+  const sources = await utools.desktopCaptureSources({ types: ['screen'] });
+  // 获取第一个屏幕（通常是主屏）
+  const screenSource = sources[0];
+
+  // 使用 MediaStream API 获取视频流
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: {
+      mandatory: {
+        chromeMediaSource: 'desktop',
+        chromeMediaSourceId: screenSource.id,
+      }
+    }
+  });
+
+  // 创建一个 <video> 元素播放这个流
+  const video = document.createElement('video');
+  video.srcObject = stream;
+  await video.play();
+
+  // 等待视频加载完毕
+  await new Promise(resolve => video.onplaying = resolve);
+
+  // 创建 canvas 并绘制当前帧
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  // 将截图转为 base64
+  const imageData = canvas.toDataURL('image/png');
+
+  // 停止视频流释放资源
+  stream.getTracks().forEach(track => track.stop());
+
+  console.log('截图完成:', imageData);
+  return imageData;
+  
+  
+  用户
+通过用户接口，可以获取到用户的基本信息、临时 token 等。
+
+utools.getUser()
+获取当前登录的用户信息，包括头像、昵称等。
+
+类型定义
+
+function getUser(): UserInfo | null;
+getUser 登录时返回用户信息，未登录时返回 null
+示例代码
+
+const user = utools.getUser();
+if (user) {
+  console.log(user);
+}
+utools.fetchUserServerTemporaryToken()
+获取用户服务端临时令牌。
+
+类型定义
+
+function fetchUserServerTemporaryToken(): Promise<TempToken>;
+示例代码
+
+const { token, expire_at } = await utools.fetchUserServerTemporaryToken();
+console.log(token);
+console.log(expire_at);
+
+
+
+本地数据库
+uTools 提供了本地数据库的 API，基于 nosql 的设计，通过它可以实现一些简单的数据存储和读取。 它可以很方便的使用，数据存储在本地计算机系统，如果用户开启数据同步，可备份到 uTools 服务端同时可在用户的多个设备间实现秒级同步。 uTools 的插件应用是一个轻型的应用程序，在没有远端服务器提供数据存储，提供本地数据持久化存储至关重要。
+
+警告
+
+在多个设备编辑同一个数据库文档时，将产生冲突，数据库会统一选择一个版本作为最终版本，为了尽可能避免冲突，应该将内容合理的分散在多个文档，而不是都存放在一个数据库文档中。
+
+utools.db.put(doc) / utools.db.promises.put(doc)
+创建或更新数据库文档，文档内容不超过 1M
+
+类型定义
+
+同步版本
+
+异步版本
+
+function put(doc: DbDoc): DbResult;
+doc 文档对象
+示例代码
+
+同步版本
+
+异步版本
+
+// 新建文档
+const doc = {
+  _id: "test/doc-1",
+  a: "value 1",
+  b: "value 2"
+}
+let result = utools.db.put(doc);
+if (result.ok) {
+  // 保存成功, 更新文档版本
+  doc._rev = result.rev;
+} else if (result.error) {
+  // 保存出错，打印错误原因
+  console.log(result.message);
+}
+
+// 修改文档
+doc.a = "updated value 1";
+doc.b = "updated value 2";
+result = utools.db.put(doc);
+if (result.ok) {
+  // 保存成功, 更新文档版本
+  doc._rev = result.rev;
+} else if (result.error) {
+  // 保存出错，打印错误原因
+  console.log(result.message);
+}
+utools.db.get(id) / utools.db.promises.get(id)
+根据文档 ID id 获取文档，不存在则返回 null
+
+类型定义
+
+同步版本
+
+异步版本
+
+function get(id: string): DbDoc | null;
+id 文档 ID
+DbDoc 参考 DbDoc 类型定义
+示例代码
+
+同步版本
+
+异步版本
+
+// 获取文档
+const doc = utools.db.get("test/doc-1");
+console.log(doc);
+if (doc) {
+  // 修改文档
+  doc.c = 123;
+  result = utools.db.put(doc);
+  if (result.ok) {
+    // 保存成功, 更新文档版本
+    doc._rev = result.rev;
+  } else if (result.error) {
+    // 保存出错，打印错误原因
+    console.log(result.message);
+  }
+}
+utools.db.remove(doc) / utools.db.promises.remove(doc)
+删除数据库文档，可以通过文档对象或者文档 id 删除
+
+类型定义
+
+同步版本
+
+异步版本
+
+function remove(doc: DbDoc): DbResult;
+function remove(id: string): DbResult;
+doc 文档对象
+id 文档 ID
+DBResult 参考 DbResult 类型定义
+示例代码
+
+同步版本
+
+异步版本
+
+// 删除文档
+const doc = utools.db.get("test/doc-1");
+if (doc) {
+  const result = utools.db.remove(doc);
+  if (result.ok) {
+    console.log("删除成功");
+  } else if (result.error) {
+    // 删除失败，打印错误原因
+    console.log(result.message);
+  }
+}
+
+// 根据文档 ID 删除文档
+const result = utools.db.remove("test/doc-1");
+if (result.ok) {
+  console.log("删除成功");
+} else if (result.error) {
+  // 删除失败，打印错误原因
+  console.log(result.message);
+}
+utools.db.bulkDocs(docs) / utools.db.promises.bulkDocs(docs)
+批量创建或更新数据库文档
+
+类型定义
+
+同步版本
+
+异步版本
+
+function bulkDocs(docs: DbDoc[]): DbResult[];
+docs 文档对象数据
+DbDoc 参考 DbDoc 类型定义
+DbResult 参考 DbResult 类型定义
+示例代码
+
+同步版本
+
+异步版本
+
+// 批量创建文档
+const docs = [
+  { _id: "test/doc-2", a: "a 2222222", b: "b 2222222" },
+  { _id: "test/doc-3", b: "a 3333333", b: "b 3333333" }
+];
+const results = utools.db.bulkDocs(docs);
+results.forEach(ret => {
+  // 更新文档版本
+  if (ret.ok) {
+    docs.find(x => x._id === ret.id)?._rev = ret.rev;
+  }
+})
+utools.db.allDocs([idStartsWith]) / utools.db.promises.allDocs([idStartsWith])
+筛选获取插件应用文档数组，参数为字符串则匹配文档 ID 前缀来过滤。参数为数组则查找数组内 id 对应的文档。不传参数则返回所有文档。
+
+类型定义
+
+同步版本
+
+异步版本
+
+function allDocs(idStartsWith?: string): DbDoc[];
+function allDocs(ids: string[]): DbDoc[];
+idStartsWith 文档 ID 前缀
+ids 文档 ID 数组
+DbDoc 参考 DbDoc 类型定义
+示例代码
+
+同步版本
+
+异步版本
+
+// 获取所有 id 以 "test/" 作为前缀的文档
+const docs1 = utools.db.allDocs("test/");
+// 根据 id 数组获取对应文档数组
+const docs2 = utools.db.allDocs(["test/doc-2", "test/doc-3"]);
+// 获取插件应用所有文档
+const docs3 = utools.db.allDocs();
+console.log(docs1, docs2, docs3)
+utools.db.postAttachment(id, attachment, type) / utools.db.promises.postAttachment(id, attachment, type)
+存储附件到新文档，附件只能被创建不能被更新，创建的附件最大不超过 10M
+
+类型定义
+
+同步版本
+
+异步版本
+
+function postAttachment(id: string, attachment: Buffer | Uint8Array, type: string): DbResult;
+id 文档 ID
+attachment 附件 Buffer
+type 为附件类型，参考 mime/type，比如 image/png、text/plain 。
+DbResult 参考 DbResult 类型定义
+示例代码
+
+同步版本
+
+异步版本
+
+const fileBuffer = fs.readFileSync("/path/to/test.png");
+const result = utools.db.postAttachment("test-image-file", fileBuffer, "image/png");
+if (result.ok) {
+  console.log("附件存储成功");
+} else if (result.error) {
+  // 存储失败，打印错误原因
+  console.log(result.message);
+}
+utools.db.getAttachment(id) / utools.db.promises.getAttachment(id)
+获取附件，不存在返回 null
+
+类型定义
+
+同步版本
+
+异步版本
+
+function getAttachment(id: string): Uint8Array;
+id 附件文档 ID
+示例代码
+
+同步版本
+
+异步版本
+
+const buf = utools.db.getAttachment("test-image-file");
+if (buf) {
+  fs.writeFileSync(utools.getPath('downloads') + "/test.png", buf);
+}
+utools.db.getAttachmentType(id) / utools.db.promises.getAttachmentType(id)
+获取附件类型
+
+类型定义
+
+同步版本
+
+异步版本
+
+function getAttachmentType(id: string): string;
+id 附件文档 ID
+示例代码
+
+同步版本
+
+异步版本
+
+const type = utools.db.getAttachmentType("test-image-file");
+console.log("附件类型为", type);
+utools.db.replicateStateFromCloud() / utools.db.promises.replicateStateFromCloud()
+云端同步数据到本地的状态，该 API 是解决在某些环境下需要判断数据是否从云端复制完成。
+
+类型定义
+
+同步版本
+
+异步版本
+
+function replicateStateFromCloud(): State;
+示例代码
+
+同步版本
+
+异步版本
+
+const state = utools.db.replicateStateFromCloud();
+if (state === 1) {
+  console.log("数据从云端拉取同步中...");
+} else {
+  console.log("数据已从云端同步完成");
+}
+dbStorage
+dbStorage 是基于本地数据库基础上，封装的一套类似 LocalStorage 的 API，通过键值对形式存储数据，可以快速存取数据。
+
+utools.dbStorage.setItem(key, value)
+存储一个键值对数据，若键已存在，则覆盖它的值。
+
+类型定义
+
+function setItem(key: string, value: any): void;
+key 键值
+value 值
+示例代码
+
+utools.dbStorage.setItem("key", "value");
+utools.dbStorage.getItem(key)
+获取一个键值对数据。
+
+类型定义
+
+function getItem(key: string): any;
+key 键值
+示例代码
+
+const value = utools.dbStorage.getItem("key");
+console.log(value);
+utools.dbStorage.removeItem(key)
+删除一个键值对数据。
+
+类型定义
+
+function removeItem(key: string): void;
+key 键值
+示例代码
+
+utools.dbStorage.removeItem("key");
+dbCryptoStorage
+dbCryptoStorage 是基于 本地数据库 基础上，封装的一套类似 LocalStorage 的 API，通过键值对形式加密存储数据。
+
+utools.dbCryptoStorage.setItem(key, value)
+存储一个键值对数据，若键已存在，则覆盖它的值。
+
+类型定义
+
+function setItem(key: string, value: any): void;
+key 键值
+value 要加密存储的值
+示例代码
+
+utools.dbCryptoStorage.setItem("key", "value will encrypt");
+utools.dbCryptoStorage.getItem(key)
+获取一个键值对数据。
+
+类型定义
+
+function getItem(key: string): any;
+key 键值
+示例代码
+
+const value = utools.dbCryptoStorage.getItem("key");
+console.log(value);
+utools.dbCryptoStorage.removeItem(key)
+删除一个键值对数据。
+
+类型定义
+
+function removeItem(key: string): void;
+key 键值
+示例代码
+
+utools.dbCryptoStorage.removeItem("key");
+
+
+
+动态指令
+很多时候，插件应用中会提供一些功能供用户进行个性化设置（例如：网页快开插件应用），这部分配置无法在 plugin.json 事先定义好，所以我们提供了以下方法对插件应用功能进行动态增减。
+
+utools.getFeatures([codes])
+获取所有动态指令
+
+类型定义
+
+function getFeatures(codes?: string[]): Feature[];
+codes 要获取的功能编码集合
+示例代码
+
+// 获取所有动态功能
+const features = utools.getFeatures();
+console.log(features);
+// 获取特定 code
+const features = utools.getFeatures(["code-1", "code-2"]);
+console.log(features);
+utools.setFeature(feature)
+设置动态指令
+
+类型定义
+
+function setFeature(feature: Feature): void;
+feature 类型参考 Feature 类型定义
+示例代码
+
+utools.setFeature({
+  code: Date.now().toString(),
+  explain: "测试动态功能",
+  // "icon": "res/xxx.png",
+  // "icon": "data:image/png;base64,xxx...",
+  // "platform": ["win32", "darwin", "linux"]
+  cmds: ["测试"],
+});
+utools.removeFeature(code)
+删除动态指令
+
+类型定义
+
+function removeFeature(code: string): Boolean;
+code 要删除的功能编码
+示例代码
+
+utools.removeFeature("code");
+utools.redirectHotKeySetting(cmdLabel[, autocopy])
+跳转(前往) uTools 设置界面，引导用户配置指令全局快捷键
+
+类型定义
+
+function redirectHotKeySetting(cmdLabel: string, autocopy?: boolean): void;
+cmdLabel 指令名称
+autocopy 是否自动复制（默认为 false），如果设置为 true cmdLabel 应设置为「匹配指令」名称
+示例代码
+
+utools.redirectHotKeySetting("剪贴板");
+utools.redirectHotKeySetting("问 AI", true);
+utools.redirectAiModelsSetting()
+跳转(前往) uTools 自定义 AI 模型设置界面，可引导用户自定义 AI 模型，一次配置全平台通用
+
+类型定义
+
+function redirectAiModelsSetting(): void;
+示例代码
+
+utools.redirectAiModelsSetting();
+
+
+
+模拟按键
+模拟用户的键盘与鼠标操作。
+
+utools.simulateKeyboardTap(key[, ...modifiers])
+模拟键盘按键
+
+类型定义
+
+function simulateKeyboardTap(key: string, ...modifiers: string[]): void;
+key: 要模拟的按键
+modifiers: 要模拟的修饰键，一般为 shift、ctrl、alt、meta
+示例代码
+
+// 模拟键盘敲击 Enter
+utools.simulateKeyboardTap("enter");
+// windows linux 模拟粘贴
+utools.simulateKeyboardTap("v", "ctrl");
+// macOS 模拟粘贴
+utools.simulateKeyboardTap("v", "command");
+// 模拟 Ctrl + Alt + A
+utools.simulateKeyboardTap("a", "ctrl", "alt");
+utools.simulateMouseMove(x, y)
+模拟鼠标移动到指定位置
+
+类型定义
+
+function simulateMouseMove(x: number, y: number): void;
+x 距离屏幕左侧的位置(像素)
+y 距离屏幕顶部的位置(像素)
+示例代码
+
+// 将鼠标移动到屏幕左上角
+utools.simulateMouseMove(50, 50);
+utools.simulateMouseClick(x, y)
+模拟鼠标左键点击
+
+类型定义
+
+function simulateMouseClick(x: number, y: number): void;
+x 距离屏幕左侧的位置(像素)
+y 距离屏幕顶部的位置(像素)
+示例代码
+
+// 在屏幕距离左侧 100 像素顶部 100 像素的位置点击
+utools.simulateMouseClick(100, 100);
+utools.simulateMouseDoubleClick(x, y)
+模拟鼠标左键双击
+
+类型定义
+
+function simulateMouseDoubleClick(x: number, y: number): void;
+x 距离屏幕左侧的位置(像素)
+y 距离屏幕顶部的位置(像素)
+示例代码
+
+// 在屏幕距离左侧 100 像素顶部 100 像素的位置双击
+utools.simulateMouseDoubleClick(100, 100);
+utools.simulateMouseRightClick(x, y)
+模拟鼠标右键点击
+
+类型定义
+
+function simulateMouseRightClick(x: number, y: number): void;
+x 距离屏幕左侧的位置(像素)
+y 距离屏幕顶部的位置(像素)
+示例代码
+
+// 在屏幕距离左侧 100 像素顶部 100 像素的位置右击
+utools.simulateMouseRightClick(100, 100);
+
+
+
+用户付费
+utools.isPurchasedUser()
+是否付费用户
+
+类型定义
+
+function isPurchasedUser(): boolean | string
+返回 false 非付费用户，返回 true 永久授权用户(付费买断)，返回 "yyyy-mm-dd hh:mm:ss" 日期字符串表示授权用户到期时间
+示例代码
+
+utools.onPluginEnter(({ type, code, payload }) => {
+  const purchasedUser = utools.isPurchasedUser();
+  if (purchasedUser) {
+    // 已付费的合法用户，可使用插件应用完整功能
+    // purchasedUser === true 永久授权(付费买断)
+    // purchasedUser === "yyyy-mm-dd hh:mm:ss", 授权到期时间
+  } else {
+    // 打开付费
+    utools.openPurchase({ goodsId: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }, () => {
+      console.log("付费成功");
+    });
+  }
+});
+utools.openPurchase(options, callback)
+打开付费 (适用软件付费模式)
+
+软件付费
+
+软件付费指的是，用户按天数购买授权，在授权生效期内，可以使用对应的插件应用功能
+
+付费模式
+
+插件应用基础功能免费，高级功能付费使用（推荐）
+插件应用完全收费
+类型定义
+
+function openPurchase(options: OpenPurchaseOptions, callback?: () => void): void
+options 付费参数
+callback 付费成功执行的回调函数
+示例代码
+
+utools.onPluginEnter(({ type, code, payload }) => {
+  const purchasedUser = utools.isPurchasedUser();
+  if (purchasedUser) {
+    // 已付费的合法用户，可使用插件应用完整功能
+    // purchasedUser === true 永久授权(付费买断)
+    // purchasedUser === "yyyy-mm-dd hh:mm:ss", 授权到期时间
+  } else {
+    // 打开付费
+    utools.openPurchase({ goodsId: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }, () => {
+      console.log("付费成功");
+    });
+  }
+});
+utools.openPayment(options, callback)
+打开支付 (适用服务付费模式)
+
+服务付费
+
+服务付费指的是，用户按使用量购买应用服务，在购买后，可以在固定的次数或者数量下，使用应用服务。
+
+付费模式
+
+服务 API 按次/按量购买。
+售卖虚拟商品。
+类型定义
+
+function openPayment(options: OpenPaymentOptions, callback?: () => void): void
+options 支付参数
+callback 支付成功执行的回调函数
+示例代码
+
+// 1. 配置好服务端支付通知地址
+// 2. 打开支付
+utools.openPayment({ goodsId: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }, () => {
+  console.log("支付成功");
+  // 重新从服务器获取已购买商品量
+});
+utools.fetchUserPayments()
+获取用户支付记录
+
+类型定义
+
+function fetchUserPayments(): Promise<Payment[]>
+示例代码
+
+utools.fetchUserPayments().then((payments) => {
+  console.log(payments);
+});
+
+
+
+可编程自动化浏览器
+ubrowser（uTools browser）是基于 uTools 特性量身打造的 可编程自动化浏览器。它不仅能以自动化方式连接任意互联网服务，并与 uTools 深度集成，更重要的是它依然是 一个可视的浏览器窗口，可以像普通浏览器一样打开网页供用户直接操作。
+
+ubrowser 提供了优雅的 链式调用方法，只需几行类似自然语言的代码，即可完成一系列复杂操作。例如：
+
+
+utools.ubrowser.goto('https://www.baidu.com').input('uTools').press('enter').run({ width: 1200, height: 800 })
+链式方法说明
+ubrowser.goto(url[, headers][, timeout])
+打开一个 ubrowser 窗口，并跳转到指定网页
+
+类型定义
+
+function goto(
+  url: string,
+  headers?: Record<string, string>,
+  timeout?: number
+): UBrowser;
+url: 要跳转的网页地址
+headers: 请求头
+timeout: 超时时间，单位毫秒
+ubrowser.useragent(ua)
+设置用户代理（User-Agent）
+
+类型定义
+
+function useragent(ua: string): UBrowser;
+ua: User-Agent 字符串
+ubrowser.viewport(width, height)
+设置浏览器视窗大小
+
+类型定义
+
+function viewport(width: number, height: number): UBrowser;
+width: 视窗宽度
+height: 视窗高度
+ubrowser.hide()
+隐藏 ubrowser 窗口
+
+类型定义
+
+function hide(): UBrowser;
+ubrowser.show()
+显示 ubrowser 窗口
+
+类型定义
+
+function show(): UBrowser;
+ubrowser.css(css)
+添加自定义 CSS
+
+类型定义
+
+function css(css: string): UBrowser;
+css: 自定义 CSS
+ubrowser.evaluate(func[, params])
+在网页中执行自定义 JS 代码
+
+类型定义
+
+function evaluate(func: Function, params?: any[]): UBrowser;
+func: 网页内执行的 JS 函数，函数若有返回值，则会在 run Promise 结果返回
+params: 传递给func的参数
+ubrowser.press(key[, modifiers])
+模拟键盘按键
+
+类型定义
+
+function press(key: string, ...modifiers: string[]): UBrowser;
+key: 要模拟的按键
+modifiers: 要模拟的修饰键，一般为 shift、ctrl、alt、meta
+ubrowser.click(selector[, mouseButton])
+鼠标点击
+
+类型定义
+
+// 点击元素
+function click(selector: string, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+// 在坐标位置点击
+function click(x: number, y: number, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+x, y: 基于坐标的物理鼠标点击
+mouseButton:（可选）设置鼠标按钮，设置后将执行的是物理点击，left 左键，middle 中键，right 右键
+ubrowser.mousedown(selector[, mouseButton])
+鼠标按下
+
+类型定义
+
+// 元素上鼠标按下
+function mousedown(selector: string, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+// 在坐标上鼠标按下
+function mousedown(x: number, y: number, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+x, y: 基于坐标的物理鼠标按下
+mouseButton: （可选）设置鼠标按钮，设置后将执行的是物理鼠标按下，left 左键，middle 中键，right 右键
+ubrowser.mouseup(selector[, mouseButton])
+鼠标按键抬起
+
+类型定义
+
+// 元素上鼠标按键抬起
+function mouseup(selector: string, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+// 在坐标上鼠标按键抬起
+function mouseup(x: number, y: number, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+x, y: 基于坐标的物理鼠标按键抬起
+mouseButton: （可选）设置鼠标按钮，设置后将执行的是物理鼠标按键抬起，left 左键，middle 中键，right 右键
+ubrowser.dblclick(selector[, mouseButton])
+鼠标双击
+
+类型定义
+
+// 双击元素
+function dblclick(selector: string, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+// 在坐标位置双击
+function dblclick(x: number, y: number, mouseButton?: 'left' | 'middle' | 'right'): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+x, y: 基于坐标的物理鼠标双击
+mouseButton:（可选） 设置鼠标按钮，设置后将执行的是物理鼠标双击，left 左键，middle 中键，right 右键
+ubrowser.hover(selector)
+鼠标移动到元素或坐标位置悬停
+
+类型定义
+
+// 在元素上悬停
+function hover(selector: string): UBrowser;
+// 在坐标位置悬停
+function hover(x: number, y: number): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+x, y: 基于坐标的鼠标悬停
+ubrowser.file(selector, payload)
+上传文件
+
+类型定义
+
+function file(selector: string, payload: string | string[] | Buffer): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套, 元素必须是 input[type=file]
+payload: 图片 base64、 文件路径、文件路径集合、文件 Buffer
+ubrowser.drop(selector, payload)
+拖放文件
+
+类型定义
+
+// 拖放文件到元素上
+function drop(selector: string, payload: string | string[] | Buffer, ): UBrowser;
+// 拖放文件到指定坐标位置
+function drop(x: number, y: number, payload: string | string[] | Buffer, ): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+x, y: 基于窗口的坐标位置
+payload: 图片 base64、 文件路径、文件路径集合、文件 Buffer
+ubrowser.input([selector?, ]payload)
+输入文本，模拟输入法输入，不触发键盘按键事件
+
+类型定义
+
+// 输入文本
+function input(text: string): UBrowser;
+// 元素获得焦点，再输入文本
+function input(selector: string, text: string): UBrowser;
+text：输入的文本
+selector：使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套（元素将在输入前将获得焦点）
+ubrowser.value(selector, payload)
+对 input、textarea、select 元素赋值
+
+类型定义
+
+function value(selector: string, value: string): UBrowser;
+selector: 使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+value: 字符串
+ubrowser.check(selector, checked)
+对 checkbox、radio 元素勾选和取消勾选
+
+类型定义
+
+function check(selector: string, checked: boolean): UBrowser;
+selector: 使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+checked: 为 true 时，勾选，否则取消勾选
+ubrowser.focus(selector)
+执行聚焦操作
+
+类型定义
+
+function focus(selector: string): UBrowser;
+selector: CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+ubrowser.scroll(selector)
+执行滚动操作
+
+类型定义
+
+// 元素滚动到可见位置
+function scroll(selector: string, optional?: boolean | {
+  behavior?: 'auto' | 'smooth';
+  block?: 'start' | 'center' | 'end' | 'nearest';
+  inline?: 'start' | 'center' | 'end' | 'nearest';
+}): UBrowser;
+// 滚动 y 轴到指定位置
+function scroll(y: number): UBrowser;
+// 滚动 x 轴和 y 轴到指定位置 
+function scroll(x: number, y: number): UBrowser;
+selector: 滚动到指定元素, 使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+
+optional: 控制元素滚动行为的可选配置
+
+boolean：true 相当于 { block: 'start' }，false 相当于 { block: 'nearest' }
+ScrollIntoViewOptions：与浏览器原生 scrollIntoView() 一致
+behavior: 'auto' | 'smooth' — 滚动动画方式
+block: 'start' | 'center' | 'end' | 'nearest' — 垂直对齐方式
+inline: 'start' | 'center' | 'end' | 'nearest' — 水平对齐方式
+x: 滚动 x 轴到指定位置
+
+y: 滚动 y 轴到指定位置
+
+ubrowser.download(url[, savePath])
+执行下载操作
+
+类型定义
+
+function download(url: string, savePath?: string): UBrowser;
+function download(
+  func: (...params: any[]) => string,
+  savePath: string | null,
+  ...params: any[]
+): UBrowser;
+url 待下载的资源 URL
+savePath 指定下载路径，不传则下载到默认路径
+func 网页内执行的 JS 函数, 函数可返回资源 URL，再根据返回 URL 下载资源
+params 传递给 func 的参数
+ubrowser.paste(text)
+先复制再执行粘贴操作
+
+类型定义
+
+function paste(text: string): UBrowser;
+text: 要粘贴的内容，支持普通文本跟图像 Base64 Data URL
+ubrowser.screenshot(target[, savePath])
+对网页进行截图并保持到指定路径，将会保存成为 png 格式
+
+类型定义
+
+function screenshot(target?: string | Rect, savePath?: string): UBrowser;
+没有参数时，整个网页窗口截图
+当 target 为 string 时，target 为选择器。可以传入一个 Rect 对象，表示截取指定区域。
+savePath 保存路径，没有传递 savePath 的时，默认存储在临时目录。
+ubrowser.markdown([selector])
+将当前网页内容转换为 markdown
+
+类型定义
+
+function markdown(selector?: string): UBrowser;
+selector: （可选）指定要转换的元素，使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套，不传递则转换整个网页内容
+ubrowser.pdf(options[, savePath])
+将网页保存为 PDF
+
+类型定义
+
+function pdf(options: PdfOptions, savePath?: string): UBrowser;
+PdfOptions 参考 Electron PrintToPDFOptions
+savePath 保存路径，没有传递 savePath 的时，默认存储在临时目录。
+ubrowser.device(options)
+模拟移动设备
+
+类型定义
+
+function device(options: DeviceOptions): UBrowser;
+options 模拟设备信息
+ubrowser.wait(ms)
+执行等待操作
+
+类型定义
+
+// 等待时间
+function wait(ms: number): this;
+// 等待元素
+function wait(selector: string, result?: boolean): this;
+// 等待元素
+function wait(selector: string, timeout?: number): this;
+// 等待元素
+function wait(selector: string, option?: { timeout?: number, interval?: number, result?: boolean }): this;
+// 等待函数执行结果返回 true
+function wait(func: (...params: any[]) => boolean, timeout?: number, ...params: any[]): this;
+// 等待函数执行结果返回 true
+function wait(func: (...params: any[]) => boolean, option?: { timeout?: number, interval?: number }, ...params: any[]): this;
+ms: 等待指定毫秒数
+selector: 等待元素出现，使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+result: 默认为 true，设为 false 时表示元素不存在时等待结束
+timeout: 等待超时时间，默认为 60000ms (60 秒)
+interval: 检查间隔，默认为 500ms
+func: 网页内执行的 JS 函数, 返回 true 等待结束
+params: 传递给 func 的参数
+ubrowser.when(selector[, result])
+条件判断
+
+类型定义
+
+// 判断元素是否存在
+function when(selector: string, result?: boolean): UBrowser;
+// 判断函数返回的结果为 true 时
+function when(func: (...params: any[]) => boolean, ...params: any[]): UBrowser;
+selector 判断是否存在元素，使用 CSS 或 XPath 选择器，支持使用 >> 进行 iframe 嵌套
+result 默认为 true，设为 false 表示当元素不存在时满足条件
+func 网页内执行的 JS 函数, 判断函数返回的结果
+params 传递给 func 的参数
+ubrowser.end()
+结束上一个 when
+
+类型定义
+
+function end(): UBrowser;
+ubrowser.devTools([mode])
+打开 ubrowser 开发者工具。
+
+类型定义
+
+function devTools(mode?: string): void;
+mode: 可选值 'right' | 'bottom' | 'undocked' | 'detach' ，默认 'detach'
+ubrowser.cookies([name])
+获取 ubrowser cookie
+
+类型定义
+
+// 在当前 url 根据名称获取 cookie, 为空获取当前 url 全部 cookie
+function cookies(name?: string): UBrowser;
+// 根据条件获取 Cookie
+function cookies(filter: CookieFilter): UBrowser;
+name cookie 名称
+filter 过滤对象
+ubrowser.setCookies
+设置 ubrowser 的 cookie
+
+类型定义
+
+function setCookies(name: string, value: string): UBrowser;
+function setCookies(cookies: { name: string; value: string }[]): UBrowser;
+name cookie 名称
+value cookie 值
+cookies cookie 名称和值对象的集合
+ubrowser.removeCookies(name)
+删除 ubrowser 的 cookie
+
+类型定义
+
+function removeCookies(name: string): UBrowser;
+name cookie 名称
+ubrowser.clearCookies([url])
+清空 ubrowser 的 cookie 信息。
+
+类型定义
+
+function clearCookies(url?: string): UBrowser;
+url: 根据 url 清除 cookie，clearCookies 在 goto 函数之前调用时 url 不能为空。在 goto 之后调用则清空当前 url 的 cookie
+ubrowser.run()
+开始运行 ubrowser 实例，并返回执行结果
+
+类型定义
+
+function run(
+  ubrowserId?: number,
+  options?: UBrowserOptions
+): Promise<[...any, UBrowserInstance]>;
+ubrowserId 一般以下两种形式获取：
+ubrowser.run 返回的 UBrowserInstance 的 id 属性（ubrowser 窗口仍在显示时）。
+utools.getIdleUBrowser 返回的 UBrowserInstance 的 id 属性。
+run 返回将会返回一个包含数组的 Promise 对象，数组的最后一个元素是当前未关闭窗口的 UBrowser 实例，其余的元素则是运行过程中，其他 ubrowser 方法的返回值，比如evaluate、cookies等。
+示例代码
+
+const address = "福州烟台山";
+// 在地图上显示地址位置
+utools.ubrowser
+  // 打开百度地图站点
+  .goto("https://map.baidu.com")
+  // 地址搜索框输入地址
+  .input("#sole-input", address)
+  // 等待 300 毫秒
+  .wait(300)
+  // 按下回车
+  .press("enter")
+  .run({ width: 1200, height: 800 });
+
+const expressNo = "YT8933937901850";
+// 快递 100 查询快递单号
+utools.ubrowser
+  // 打开快递 100
+  .goto("https://www.kuaidi100.com/")
+  // 滚动到合适位置
+  .scroll(0, 450)
+  // 输入快递单号
+  .input("#input", expressNo)
+  // 点击查询
+  .click("#query")
+  .run({ width: 1200, height: 800 });
+
+const filePath = `/path/to/test.zip`;
+// 发送文件到微信文件传输助手
+utools.ubrowser
+  .goto("https://filehelper.weixin.qq.com")
+  // 等待扫码登录
+  .wait("textarea")
+  // 上传文件，自动发送
+  .file("#btnFile", filePath)
+  .run({ width: 720, Height: 680 });
+
+const text = `https://pan.baidu.com/s/1ekPm-ooS0uvVA_J7ZqVGDQ 提取码: kvr5`;
+const matchs = text.match(/(https?:\/\/[a-z0-9-._~:/?=#]+)\s*(?:\(|（)?(?:提取密?码?|访问密?码|密码)\s*(?::|：)?\s*([a-z0-9]{4,6})/i);
+// 网盘自动提取
+utools.ubrowser
+  // 清除 cookie
+  .clearCookies(matchs[1])
+  // 打开网盘地址
+  .goto(matchs[1])
+  // 等待页面加载完成出现 input 元素
+  .wait("input")
+  // 让提取码输入框获得焦点
+  .focus("//input[contains(@placeholder, '提取码') or contains(@placeholder, '访问码')]")
+  // 输入提取码
+  .input(matchs[2])
+  // 回车
+  .press("enter")
+  .run({ width: 1200, height: 800 });
+
+utools.ubrowser.goto('https://container.iframe.test.web')
+  // 等待 iframe 内存在 button
+  .wait("iframe#outer >> iframe#inner >> button.login")
+  // 点击 iframe 内的 button
+  .click("iframe#outer >> iframe#inner >> button.login")
+  .run({ width: 1200, height: 800 });
+ubrowser 管理
+用于管理 ubrowser 的实例对象，以及设置 ubrowser 的代理对象等。
+
+utools.getIdleUBrowsers()
+获取所有空闲的 ubrowser 实例对象。
+
+类型定义
+
+function getIdleUBrowsers(): UBrowserInstance[];
+UBrowserInstance 参考 UBrowserInstance 类型定义
+示例代码
+
+const idleUBrowsers = utools.getIdleUBrowsers();
+console.log(idleUBrowsers);
+if (idleUBrowsers.length > 0) {
+  utools.ubrowser.goto('https://www.u-tools.cn').run(idleUBrowsers[0].id)
+}
+utools.setUBrowserProxy(config)
+设置 ubrowser 的代理。
+
+类型定义
+
+function setUBrowserProxy(config: ProxyConfig): boolean;
+config 参考 Electron ProxyConfig 类型定义
+示例代码
+
+utools.setUBrowserProxy({
+  proxyRules: "http://127.0.0.1:1080",
+});
+utools.clearUBrowserCache()
+清除 ubrowser 的缓存。
+
+类型定义
+
+function clearUBrowserCache(): boolean;
+示例代码
+
+utools.clearUBrowserCache();
+
+
+AI
+调用 AI 大模型能力，支持 Function Calling
+
+utools.ai(option[, streamCallback])
+调用 AI
+
+类型定义
+
+流式调用
+
+非流式调用
+
+function ai(option: AiOption, streamCallback: (chunk: Message) => void): PromiseLike<void>;
+option: Ai 选项
+streamCallback: 流式调用函数 (可选)
+返回定制的 PromiseLike
+PromiseLike 类型定义
+
+PromiseLike 是 Promise 的扩展类型，包含 abort() 函数
+
+默认情况下，你可以单纯把它当作 Promise 来使用，但是扩展了 abort() 函数，可以让你在调用 AI 过程中，执行 abort() 中止调用。
+
+
+interface PromiseLike<T> extends Promise<T> {
+  abort(): void;
+}
+PromiseLike 字段说明
+abort()
+中止 AI 调用
+示例代码
+AI 对话
+
+流式调用
+
+非流式调用
+
+const messages = [
+  {
+    role: "system",
+    content:
+      "你是一个英文翻译专家，将用户的任何内容都翻译成英文，翻译结果要符合英文语言习惯",
+  },
+  {
+    role: "user",
+    content: "uTools 是一种高效工作方式",
+  },
+];
+
+await utools.ai({ messages }, (chunk) => {
+  console.log(chunk);
+});
+Function Calling 调用
+WARNING
+
+Function Calling 功能调用的函数必须挂到 window 对象上，例如：window.getSystemInfo
+
+
+App.jsx
+
+preload.js
+
+const messages = [
+  {
+    role: "user",
+    content: "我电脑的 CPU 是什么，内存多大",
+  },
+];
+const tools = [
+  {
+    type: "function",
+    function: {
+      name: "getSystemInfo",
+      description: "获取用户的电脑信息",
+      parameters: {
+        type: "object",
+        properties: {},
+      },
+    },
+  },
+];
+
+// 流式调用
+await utools.ai({ messages, tools }, (delta) => {
+  console.log(delta);
+});
+// 非流式调用
+const result = await utools.ai({ messages, tools });
+console.log(result.content);
+utools.allAiModels()
+获取所有可用 AI 模型
+
+类型定义
+
+function allAiModels(): Promise<AiModel[]>;
+在 Promise 内返回 AiModel 数组
+AiModel 类型定义
+示例代码
+
+const models = await utools.allAiModels();
+console.log(models);
+
+
+FFmpeg 集成
+FFmpeg 是功能强大的开源音视频处理工具，uTools 以独立扩展的形式提供 FFmpeg 能力。用户首次调用 utools.runFFmpeg 时，uTools 会自动引导下载并集成 FFmpeg 命令行工具。
+
+注意：FFmpeg 版本为 v7.1
+
+utools.runFFmpeg(args[, onProgress])
+执行 FFmpeg 命令
+
+类型定义
+
+function runFFmpeg(args: string[], onProgress?: (progress: RunProgress) => void): PromiseLike<void>;
+args: ffmpeg 运行参数(数组)
+onProgress: 处理进度中的回调函数
+返回 Promise
+PromiseLike 类型定义
+
+PromiseLike 是 Promise 的扩展类型，包含 kill() 和 quit() 函数
+
+默认情况下，你可以单纯把它当作 Promise 来使用，但是扩展了 kill() 和 quit() 函数，可以让你在运行过程中强制结束 FFmpeg 运行，或者通知 FFmpeg 退出。
+
+
+interface PromiseLike extends Promise<void> {
+  kill(): void;
+  quit(): void;
+}
+PromiseLike 字段说明
+kill()
+强制结束 FFmpeg 运行
+quit()
+通知 FFmpeg 退出，类似命令行下按 q 键
+示例代码
+视频压缩
+
+
+utools.runFFmpeg(
+  ["-i", "/path/to/input.mp4", "-c:v", "libx264", "-crf", "30", "-preset", "fast", "-tag:v", "avc1", "-movflags", "faststart", "-c:a", "aac", "-b:a", "128k", "-map", "0:v", "-map", "0:a?", "/path/to/output.mp4"],
+  (progress) => {
+    console.log("压缩中 " + progress.percent + "%");
+  }
+).then(() => {
+  console.log("压缩完成");
+}).catch((error) => {
+  console.log("出错了：" + error.message);
+});
+视频转 GIF
+
+
+function getConvertToGifArgs(inputVideo, outputGif, fps = 15, width = 200, loop = true, type = 'gif') {
+  const args = [
+    '-i', inputVideo,
+    '-vf', `fps=${fps},${width ? `scale=${width || -1}:-1:flags=lanczos${type === 'gif' ? ',' : ''}` : ''}${type === 'gif' ? 'split[s0][s1];[s0]palettegen=[p];[s1][p]paletteuse' : ''}`,
+    '-loop', loop ? '0' : '-1'
+  ]
+  if (type === 'webp') {
+    args.push('-an', '-preset', 'picture')
+  }
+  args.push(outputGif)
+  return args
+}
+const args = getConvertToGifArgs('/path/to/input.mp4', '/path/to/output.gif')
+const runPromise = utools.runFFmpeg(args, () => { console.log('转换中 ' + progress.percent + '%') })
+runPromise.then(() => {
+  console.log('转换完成啦')
+}).catch((error) => {
+  console.log('出错了：' + error.message)
+})
+// 执行 runPromise.kill() 强制取消转换
+音频提取
+
+
+utools.runFFmpeg(["-i", "/path/to/input.mp4", "-q:a", "0", "-map", "a", "/path/to/output.mp3"]).then(() => {
+  console.log("提取完成");
+}).catch((error) => {
+  console.log("出错了：" + error.message);
+});
+获取视频信息
+
+
+utools.runFFmpeg(["-i", "/path/to/source.mp4"]).catch((error) => {
+  // 根据返回的错误信息提取，error.message 信息示例：
+  /*
+  Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/path/to/source.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.100
+  Duration: 00:00:07.00, start: 0.000000, bitrate: 2002 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High 4:4:4 Predictive) (avc1 / 0x31637661), yuv444p(tv, smpte170m/bt470bg/smpte170m, progressive), 720x1280, 1926 kb/s, 10 fps, 10 tbr, 10240 tbn (default)
+      Metadata:
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+        encoder         : Lavc61.19.101 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, mono, fltp, 70 kb/s (default)
+      Metadata:
+        handler_name    : SoundHandler
+        vendor_id       : [0][0][0][0]
+At least one output file must be specified
+  */
+  const videoStream = error.message.match(/Stream #\d+:\d+.*Video: ([^\n]+)/);
+  const audioStream = error.message.match(/Stream #\d+:\d+.*Audio: ([^\n]+)/);
+  const durationMatch = error.message.match(/Duration: ([^,]+)/);
+  const bitrateMatch = error.message.match(/bitrate:\s*(\d+ kb\/s)/);
+  const videoMetadata = {
+    duration: durationMatch?.[1] || null,
+    bitrate: bitrateMatch?.[1] || null,
+    video: videoStream?.[1] || null,
+    audio: audioStream?.[1] || null,
+  }
+});
+录屏
+
+
+function ffmpegRecorder (speaker, microphone, captureMouse, area, outputFile) {
+  // Windows 录屏 
+  if (utools.isWindows()) {
+    if (speaker && typeof speaker !== 'string') {
+      throw new Error('扬声器录制需要启用「立体声混音」')
+    }
+    return utools.runFFmpeg(
+      [
+        ...(microphone ? ['-f', 'dshow', '-i', `audio=${microphone}`] : []),
+        ...(speaker ? ['-f', 'dshow', '-i', `audio=${speaker}`] : []),
+        '-f', 'gdigrab',
+        '-framerate', '30',
+        '-draw_mouse', captureMouse ? '1' : '0',
+        ...(area ? ['-offset_x', String(Math.round(area.x)), '-offset_y', String(Math.round(area.y)), '-video_size', `${Math.round(area.width)}x${Math.round(area.height)}`] : []),
+        '-i', 'desktop',
+        ...((microphone && speaker) ? ['-filter_complex', '[0:a][1:a]amix=inputs=2:duration=longest:dropout_transition=2[aout]', '-map', '2:v', '-map', '[aout]'] : []),
+        '-r', '30',
+        '-c:v', 'libx264',
+        '-pix_fmt', 'yuv420p',
+        '-preset', 'ultrafast',
+        '-crf', '23',
+        ...((microphone || speaker) ? ['-c:a', 'aac', '-b:a', '192k'] : []),
+        outputFile
+      ]
+    )
+  }
+  // macOS 录屏
+  if (utools.isMacOS()) {
+    if (speaker || microphone) {
+      throw new Error('不支持录制声音')
+    }
+    return utools.runFFmpeg(
+      [
+        '-f', 'avfoundation',
+        '-framerate', '30',
+        '-capture_cursor', captureMouse ? '1' : '0',
+        ...(
+          typeof area === 'object'
+            ? ['-i', String(area.screenId), '-vf', `crop=${area.width}:${area.height}:${area.x}:${area.y}`]
+            : ['-i', String(area)]
+        ),
+        '-c:v', 'libx264',
+        '-pix_fmt', 'yuv420p',
+        '-preset', 'ultrafast',
+        '-crf', '23',
+        outputFile
+      ]
+    )
+  }
+}
+
+const recorder = ffmpegRecorder(false, false, true, null, '/path/to/capture_desktop.mp4')
+
+setTimeout(() => {
+  //执行 run.quit() 结束录屏
+  recorder.quit()
+}, 10000)
+
+
+使用 uTools API 提示
+当你需要在项目中使用 TypeScript 时，一般会遇到无法正常使用 utools 的 API 的情况。
+
+因此 uTools 官方推出了完整的类型定义文件，这份类型文件完整的列举了目前 utools 对象下所有的 API，并会根据版本的迭代同步更新。
+
+utools-api-types
+utools-api-types 是官方开源的一个 TypeScript 类型定义代码库，你可以直接访问 https://github.com/uTools-Labs/utools-api-types 进行查看相关信息。
+
+当然，若要使用到项目中，可以通过 npm 进行安装，并通过简单的配置启用。
+
+安装
+
+npm install utools-api-types --save-dev
+配置 tsconfig
+
+{
+  "compilerOptions": {
+    "types": ["utools-api-types"]
+  },
+  "includes": [
+    // 如果使用ts或者框架，请添加需要类型提示的文件范围
+    // 案例：
+    // src/**/*.ts
+    // preload.js
+  ]
+}
+
+
+plugin.json 配置提示
+在进行 uTools 的插件开发时， plugin.json 文件是必不可少的。
+
+但是 plugin.json 目前只能使用 JSON 文件进行编写，而插件配置的字段比较繁多且复杂，所以配置时，需要经常翻看文档，容易造成开发流程的不通畅。
+
+为了提高开发效率，uTools 官方开源了 plugin.json 相关的 JSONSchema 文件。
+
+TIP
+
+关于 JSONSchema，请参考 https://json-schema.org/
+
+如何使用
+JSONSchema 通常作为 JSON 文件一种默认支持的协议文件，支持多种加载方式，同时支持远程加载跟本地加载。
+
+远程地址
+当你网络足够友好，能够直接访问 GitHub 时，可以通过直接在 plugin.json 中加入以下代码实现。
+
+
+{
+  "$schema": "https://raw.githubusercontent.com/uTools-Labs/utools-api-types/refs/heads/main/resource/utools.schema.json"
+}
+本地访问
+一般情况下，为了能够正常访问，我们可以考虑将 JSONSchema 文件下载到项目文件夹内，并通过相对路径（相对于 plugin.json 文件）进行访问。
+
+我们假设 plugin.json 目前位于项目的 public 文件夹下，而 JSONScchema 位于项目的 resource 文件夹下，则编写如下代码
+
+
+./public/plugin.json
+
+{
+  "$schema": "../resource/utools.schema.json"
+}
+跟随 utools-api-type 安装
+目前，JSONSchema 并没有被单独开源，而是跟随 utools-api-type 一同开源，因此当你安装过 utools-api-type 时，可以直接在项目中访问 JSONSchema 。
+
+我们假设 plugin.json 目前位于项目的 public 文件夹下，而 JSONScchema 位于项目的 resource 文件夹下，则编写如下代码
+
+
+./public/plugin.json
+
+{
+  "$schema": "../node_modules/utools-api-types/resource/utools.schema.json"
+}
+
+
+服务端 API
+通过 uTools 的服务端 API，可以将你的应用和 uTools 用户关联，实现帐号互通、接收支付通知、查询用户支付记录等，为保护密钥安全，请仅在服务端调用接口。
+
+公共定义
+返回状态码
+状态码	说明
+200	成功
+400	客户端错误
+401	位置用户（sign 错误）
+403	无权限访问（timestamp 过期）
+404	未找到对应插件
+422	请求参数校验失败
+500	uTools 暂时无法提供服务
+获取用户基础信息
+此接口用于获取 uTools 用户的基础信息、验证用户真实性，与第三方系统进行帐号打通，实现系统间免登录跳转等。
+
+接口定义
+
+GET https://open.u-tools.cn/baseinfo
+Accept: application/json
+请求参数
+参数名	类型	必填	说明
+plugin_id	string	是	插件 ID
+access_token	string	是	用户登录凭证，点击查看获取方式
+timestamp	string	是	请求时间戳(秒)，误差需小于 10 分钟
+sign	string	是	签名，详见签名算法
+响应数据
+状态200时返回
+
+{
+  "resource": {
+    "avatar": "https://res.u-tools.cn/assets/avatars/eZCBIawAkspLw8Xg.png",
+    "member": 1, // 是否 uTools 会员（0: 否，1: 是）
+    "nickname": "却步.",
+    "open_id": "00a50cd81c37c4e381e8161b2d762158", // uTools 用户 ID, 对于此插件应用不变且唯一
+    "timestamp": 1624329616
+  },
+  "sign": "4dbf21a9d5a0f0e3906a0180522fd6393b4e91f738d57cafddf309afc6c547bb" // 签名算法与 1.3 相同
+}
+其他状态时返回
+
+{
+  "message": "The given data was invalid.", // message 字段始终存在
+  "errors": {
+    // 可能没有详细错误信息
+    "access_token": ["access token 必须是 32 个字符。"]
+  }
+}
+调用步骤
+在客户端获取用户登录凭证 access_token，通过utools.fetchUserServerTemporaryToken获取
+
+服务端签名算法
+
+对请求参数按参数名升序排序
+对参数内容进行 url_encode 编码后，组合成 URL 参数形式的字符串，如：access_token=aaaaaaa&plugin_id=ccccc&timestamp=1624329435
+使用 HMAC 方法对字符串生成带有密钥的哈希值，得到签名
+
+php
+
+nodejs
+
+$params = [
+  "plugin_id" => "zueadppw", // 可在开发者插件应用中获得
+  "access_token" => "user access_token 32位",
+  "timestamp" => "1624329435",
+];
+// 1. 按照键名对数组进行升序排序
+ksort($params);
+// 2. 生成 URL-encode 之后的请求字符串
+$str = http_build_query($params);
+// 3. 使用 HMAC 方法生成带有密钥的哈希值
+$secret = "your secret 32位"; // secret 在开发者插件应用中通过重置获取
+$sign = hash_hmac("sha256", $str, $secret);
+发起请求
+
+curl
+
+php
+
+nodejs
+
+curl --location --request GET 'https://open.u-tools.cn/baseinfo' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "plugin_id": "zueadppw", // 可在开发者插件应用中获得
+  "access_token": "user access_token 32位",
+  "timestamp": "1624329435",
+  "sign": "xxx"
+  }'
+支付订单查询接口
+此接口用于主动查询订单支付状态。
+
+接口定义
+
+GET https://open.u-tools.cn/payments/record
+Accept: application/json
+请求参数
+参数名	类型	必填	说明
+plugin_id	string	是	插件 ID
+out_order_id	string	是	传 out_order_id 或 order_id 均可
+timestamp	int	是	时间戳（秒），误差需小于 10 分钟
+sign	string	是	签名，详见签名算法
+响应数据
+状态200时返回
+
+{
+  "resource": {
+    "attach": "", // 附加数据
+    "body": "会员1年", // 支付内容
+    "created_at": "2021-06-18 16:42:16", // 订单生成时间
+    "goods_id": "6n193s7P95p9gA13786YkwQ5oxHpVW4f", // 商品ID
+    "open_id": "a331127d654761ac91d086b942aae7b6", // uTools 用户 ID
+    "order_id": "KMFSOZt5cMe5A0ClkdCAAyPasyXZJzP6", // uTools 订单号
+    "out_order_id": "123456", // 外部订单号
+    "paid_at": "", // 用户支付时间
+    "pay_fee": 1, // 支付金额（分）
+    "plugin_id": "FFFFFFFF",
+    "status": 0, // 是否支付（0: 未支付，10: 已支付）
+    "timestamp": 1624346603 // 请求发送时间戳
+  },
+  "sign": "dbb3d05f6e794ca3b2bc2fa7ef45c3f7cd6a3b20c601b37317863b67998d535e"
+}
+创建商品接口
+此接口用于动态创建商品，主要解决不固定金额商品问题，一般为一次性使用，通过此 API 创建的商品不会出现在开发者工具的商品列表中
+
+接口定义
+
+POST https://open.u-tools.cn/goods
+Accept: application/json
+请求参数
+参数名	类型	必填	说明
+plugin_id	string	是	插件 ID
+access_token	string	是	用户登录凭证，点击查看获取方式
+timestamp	int	是	时间戳（秒），误差需小于 10 分钟
+sign	string	是	签名，点击查看签名方式
+响应数据
+
+{
+  "message": "ZyxrbSpWBH360pSWG0ueYI3rKSWXMcic"
+}
+用户支付成功回调接口
+当用户通过 uTools 在你的插件应用内完成支付，且在开发者工具中配置了回调地址，在收到付款时，会将信息推送到配置的回调地址。
+
+接口定义
+此处的接口定义指的是开发者工具中配置的回调地址，将会以 POST 方式推送数据到开发者工具中配置的回调地址。
+
+
+POST /<*api_path>
+Content-Type: application/json
+请求参数
+此处的请求参数指的是将对开发者工具中配置的回调地址发起 POST 请求时，会被携带的参数。
+
+
+{
+  "resource": {
+    "attach": "", // 附加数据
+    "body": "支付内容", // 支付内容
+    "created_at": "2021-06-18 16:42:16", // 订单生成时间
+    "goods_id": "xxx", // 商品ID
+    "open_id": "xxx", // uTools 用户 ID
+    "order_id": "xxx", // uTools 订单号
+    "out_order_id": "123456", // 外部订单号
+    "paid_at": "2021-06-18 16:42:36", // 用户支付时间
+    "pay_fee": 1, // 支付金额（分）
+    "plugin_id": "FFFFFFFF",
+    "status": 10, // 是否支付（0: 未支付，10: 已支付）
+    "timestamp": 1624346603 // 请求发送时间戳
+  },
+  "sign": "xxx"
+}
+注意事项
+
+当处理完成后，请返回字符串 SUCCESS
+如果返回值为其他，uTools 会延时后再次通知，最多通知 5 次，时间间隔 [15, 30, 60, 300, 600] 秒。
+通知最长等待 10 秒。
+避免消息伪造，请务必验证 sign，签名方式与获取用户基础信息接口 1.3 一致
