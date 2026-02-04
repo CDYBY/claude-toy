@@ -10,7 +10,7 @@ class StorageManager {
    * ��取 API Key
    */
   getApiKey() {
-    return utools.dbStorage.getItem(this.prefix + 'api-key') || 'sk-6gzv5ugfkJpQw5Za';
+    return utools.dbStorage.getItem(this.prefix + 'api-key') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE4MDE3MDQyNjU2MTEsImlhdCI6MTc3MDE2ODI2NSwia2V5IjoiNUs3NVo4VE5DOUY0SE0zN1A5WTcifQ.s9_oUh6GZTDCNLKcChY37nTeP4FVSxZyNWHTNn3i_TE';
   }
 
   /**
@@ -24,7 +24,7 @@ class StorageManager {
    * 获取 API URL
    */
   getApiUrl() {
-    return utools.dbStorage.getItem(this.prefix + 'api-url') || 'https://mixai.cc';
+    return utools.dbStorage.getItem(this.prefix + 'api-url') || 'https://maas-openapi.wanjiedata.com/api';
   }
 
   /**
